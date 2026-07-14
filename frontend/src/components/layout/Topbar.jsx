@@ -1,0 +1,104 @@
+import { Search, Bell, ChevronDown, Menu } from "lucide-react";
+
+function Topbar({
+    breadcrumb = null,
+    onSearchClick,
+    onNotificationsClick,
+    onProfileClick,
+    onMenuClick,
+    className = "",
+}) {
+    return (
+        <header
+            className={[
+                "flex items-center justify-between gap-3 h-12 shrink-0 px-3",
+                "border-b border-neutral-100 dark:border-neutral-800",
+                "bg-white dark:bg-neutral-900",
+                className,
+            ].join(" ")}
+        >
+            {/* Left: mobile menu toggle + breadcrumb */}
+            <div className="flex items-center gap-2 min-w-0">
+                {onMenuClick && (
+                    <button
+                        type="button"
+                        onClick={onMenuClick}
+                        aria-label="Toggle navigation menu"
+                        className={[
+                            "md:hidden flex items-center justify-center h-8 w-8 rounded-[4px]",
+                            "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-800",
+                            "dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-50",
+                            "outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-1",
+                            "transition-colors duration-150",
+                        ].join(" ")}
+                    >
+                        <Menu size={18} strokeWidth={1.5} aria-hidden="true" />
+                    </button>
+                )}
+
+                <div className="min-w-0 truncate text-sm text-neutral-500 dark:text-neutral-400">
+                    {breadcrumb}
+                </div>
+            </div>
+
+            {/* Right: search, notifications, profile */}
+            <div className="flex items-center gap-1 shrink-0">
+                <button
+                    type="button"
+                    onClick={onSearchClick}
+                    aria-label="Search"
+                    className={[
+                        "flex items-center gap-2 h-8 rounded-[4px] px-2",
+                        "text-sm text-neutral-500 hover:bg-neutral-50 hover:text-neutral-800",
+                        "dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-50",
+                        "outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-1",
+                        "transition-colors duration-150",
+                    ].join(" ")}
+                >
+                    <Search size={16} strokeWidth={1.5} aria-hidden="true" />
+                    <span className="hidden sm:inline text-neutral-400">Search…</span>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={onNotificationsClick}
+                    aria-label="Notifications"
+                    className={[
+                        "flex items-center justify-center h-8 w-8 rounded-[4px]",
+                        "text-neutral-500 hover:bg-neutral-50 hover:text-neutral-800",
+                        "dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-50",
+                        "outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-1",
+                        "transition-colors duration-150",
+                    ].join(" ")}
+                >
+                    <Bell size={16} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+
+                <button
+                    type="button"
+                    onClick={onProfileClick}
+                    aria-label="Open profile menu"
+                    className={[
+                        "flex items-center gap-1.5 h-8 rounded-[4px] pl-1 pr-2",
+                        "text-neutral-600 hover:bg-neutral-50",
+                        "dark:text-neutral-400 dark:hover:bg-neutral-800",
+                        "outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-1",
+                        "transition-colors duration-150",
+                    ].join(" ")}
+                >
+                    <span
+                        aria-hidden="true"
+                        className={[
+                            "flex items-center justify-center h-6 w-6 rounded-full",
+                            "bg-neutral-200 text-neutral-600 text-xs font-medium",
+                            "dark:bg-neutral-700 dark:text-neutral-200",
+                        ].join(" ")}
+                    />
+                    <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+            </div>
+        </header>
+    );
+}
+
+export default Topbar;
