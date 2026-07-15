@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Plus } from "lucide-react";
 import PageHeader from "../components/shared/PageHeader";
 import IncidentFilterBar from "../features/incidents/components/IncidentFilterBar";
 import IncidentTable from "../features/incidents/components/IncidentTable";
@@ -55,6 +56,21 @@ function IncidentsPage() {
             <PageHeader
                 title="Incidents"
                 subtitle="Track, prioritize, and resolve incidents across your organization."
+                actions={
+                    <button
+                        type="button"
+                        onClick={() => navigate("/incidents/new")}
+                        className={[
+                            "inline-flex items-center gap-1.5 h-8 rounded-[4px] px-3.5",
+                            "text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700",
+                            "transition-colors duration-150",
+                            "outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900",
+                        ].join(" ")}
+                    >
+                        <Plus size={14} strokeWidth={1.5} aria-hidden="true" />
+                        New Incident
+                    </button>
+                }
             />
 
             <div className="flex-1 overflow-y-auto">

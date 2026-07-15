@@ -7,6 +7,7 @@ import ProfilePage from "../pages/ProfilePage";
 import SettingsPage from "../pages/SettingsPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import IncidentDetailsPage from "../pages/IncidentDetailsPage";
+import CreateIncidentPage from "../pages/CreateIncidentPage";
 
 const AppRouter = createBrowserRouter([
     {
@@ -20,6 +21,7 @@ const AppRouter = createBrowserRouter([
             { path: "settings", element: <SettingsPage /> },
             { path: "*", element: <NotFoundPage /> },
             { path: "incidents/:id", element: <IncidentDetailsPage /> },
+            { path: "incidents/new", element: <CreateIncidentPage /> },
         ],
     },
 ]);
