@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import PageHeader from "../components/shared/PageHeader";
 import IncidentFilterBar from "../features/incidents/components/IncidentFilterBar";
 import IncidentTable from "../features/incidents/components/IncidentTable";
@@ -21,6 +22,7 @@ function IncidentsPage() {
     const [status, setStatus] = useState("");
     const [priority, setPriority] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
+    const navigate = useNavigate();
 
     const filteredIncidents = useMemo(() => {
         return PLACEHOLDER_INCIDENTS.filter((incident) => {
@@ -69,7 +71,10 @@ function IncidentsPage() {
                     />
                 </div>
 
-                <IncidentTable incidents={paginatedIncidents} />
+                <IncidentTable
+                    incidents={paginatedIncidents}
+                    onRowClick={(incident) => navigate(`/incidents/${incident.id}`)}
+                />
 
                 {filteredIncidents.length > 0 && (
                     <Pagination
