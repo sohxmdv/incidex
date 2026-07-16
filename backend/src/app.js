@@ -1,3 +1,5 @@
+const authRoutes = require("./routes/authRoutes");
+
 const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
@@ -31,6 +33,8 @@ app.use(express.json());
 // Parse cookies on incoming requests (needed later for auth/session
 // handling via httpOnly refresh cookies, per Frontend Architecture §7).
 app.use(cookieParser());
+
+app.use("/api/auth", authRoutes);
 
 // --- Health Check ---
 
