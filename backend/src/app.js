@@ -1,5 +1,6 @@
 const authRoutes = require("./routes/authRoutes");
 const incidentRoutes = require("./routes/incidentRoutes");
+const teamRoutes = require("./routes/teamRoutes");
 
 const express = require("express");
 const cors = require("cors");
@@ -38,6 +39,8 @@ app.use(cookieParser());
 app.use("/api/auth", authRoutes);
 
 app.use("/api/incidents", incidentRoutes);
+
+app.use("/api/teams", teamRoutes);
 
 // --- Health Check ---
 
