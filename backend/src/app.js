@@ -1,4 +1,5 @@
 const authRoutes = require("./routes/authRoutes");
+const incidentRoutes = require("./routes/incidentRoutes");
 
 const express = require("express");
 const cors = require("cors");
@@ -35,6 +36,8 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use("/api/auth", authRoutes);
+
+app.use("/api/incidents", incidentRoutes);
 
 // --- Health Check ---
 
