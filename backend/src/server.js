@@ -1,6 +1,8 @@
 const dotenv = require("dotenv");
 dotenv.config();
 
+require("./models"); // ensures all schemas are registered before the app starts
+
 const app = require("./app");
 const connectDB = require("./config/db");
 

@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Incident = require("../models/Incident");
 const User = require("../models/User");
+const Team = require("../models/Team");
 
 /**
  * Helper to validate MongoDB ObjectId format before querying.
