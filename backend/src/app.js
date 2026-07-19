@@ -1,6 +1,7 @@
 const authRoutes = require("./routes/authRoutes");
 const incidentRoutes = require("./routes/incidentRoutes");
 const teamRoutes = require("./routes/teamRoutes");
+const commentRoutes = require("./routes/commentRoutes");
 
 const express = require("express");
 const cors = require("cors");
@@ -41,6 +42,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/incidents", incidentRoutes);
 
 app.use("/api/teams", teamRoutes);
+
+app.use("/api", commentRoutes);
 
 // --- Health Check ---
 
