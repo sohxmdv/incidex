@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 
+const { USER_ROLES } = require("../utils/constants");
+
 const userSchema = new mongoose.Schema(
     {
         firstName: {
@@ -27,7 +29,7 @@ const userSchema = new mongoose.Schema(
         },
         role: {
             type: String,
-            enum: ["admin", "manager", "engineer", "viewer"],
+            enum: USER_ROLES,
             default: "engineer",
         },
         team: {
