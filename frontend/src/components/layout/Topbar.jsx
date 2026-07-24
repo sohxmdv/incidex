@@ -1,13 +1,36 @@
-import { Search, Bell, ChevronDown, Menu } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { Search, Bell, ChevronDown, Menu, LogOut } from "lucide-react";
+import { useAuth } from "../../contexts/AuthContext";
 
 function Topbar({
     breadcrumb = null,
     onSearchClick,
     onNotificationsClick,
-    onProfileClick,
     onMenuClick,
     className = "",
 }) {
+    const { user, logout } = useAuth();
+    const navigate = useNavigate();
+    const [menuOpen, setMenuOpen] = useState(false);
+    const menuRef = useRef(null);
+
+    // Close the dropdown when clicking outside it
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (menuRef.current && !menuRef.current.contains(e.target)) {
+                setMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const handleLogout = () => {
+        logout();
+        navigate("/login", { replace: true });
+    };
+
     return (
         <header
             className={[
@@ -74,28 +97,67 @@ function Topbar({
                     <Bell size={16} strokeWidth={1.5} aria-hidden="true" />
                 </button>
 
-                <button
-                    type="button"
-                    onClick={onProfileClick}
-                    aria-label="Open profile menu"
-                    className={[
-                        "flex items-center gap-1.5 h-8 rounded-[4px] pl-1 pr-2",
-                        "text-neutral-600 hover:bg-neutral-50",
-                        "dark:text-neutral-400 dark:hover:bg-neutral-800",
-                        "outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-1",
-                        "transition-colors duration-150",
-                    ].join(" ")}
-                >
-                    <span
-                        aria-hidden="true"
+                {/* Profile dropdown */}
+                <div className="relative" ref={menuRef}>
+                    <button
+                        type="button"
+                        onClick={() => setMenuOpen((prev) => !prev)}
+                        aria-label="Open profile menu"
+                        aria-expanded={menuOpen}
                         className={[
-                            "flex items-center justify-center h-6 w-6 rounded-full",
-                            "bg-neutral-200 text-neutral-600 text-xs font-medium",
-                            "dark:bg-neutral-700 dark:text-neutral-200",
+                            "flex items-center gap-1.5 h-8 rounded-[4px] pl-1 pr-2",
+                            "text-neutral-600 hover:bg-neutral-50",
+                            "dark:text-neutral-400 dark:hover:bg-neutral-800",
+                            "outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-1",
+                            "transition-colors duration-150",
                         ].join(" ")}
-                    />
-                    <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" />
-                </button>
+                    >
+                        <span
+                            aria-hidden="true"
+                            className={[
+                                "flex items-center justify-center h-6 w-6 rounded-full",
+                                "bg-neutral-200 text-neutral-600 text-xs font-medium",
+                                "dark:bg-neutral-700 dark:text-neutral-200",
+                            ].join(" ")}
+                        >
+                            {user?.firstName?.[0]?.toUpperCase() ?? "?"}
+                        </span>
+                        <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" />
+                    </button>
+
+                    {menuOpen && (
+                        <div
+                            className={[
+                                "absolute right-0 top-9 w-48 rounded-md z-50",
+                                "border border-neutral-100 dark:border-neutral-800",
+                                "bg-white dark:bg-neutral-900 shadow-md",
+                            ].join(" ")}
+                        >
+                            <div className="px-3 py-2.5 border-b border-neutral-100 dark:border-neutral-800">
+                                <p className="text-sm font-medium text-neutral-800 dark:text-neutral-50 truncate">
+                                    {user?.firstName} {user?.lastName}
+                                </p>
+                                <p className="text-xs text-neutral-400 dark:text-neutral-500 truncate">
+                                    {user?.email}
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={handleLogout}
+                                className={[
+                                    "flex items-center gap-2 w-full px-3 py-2 text-sm text-left",
+                                    "text-red-600 dark:text-red-500",
+                                    "hover:bg-neutral-50 dark:hover:bg-neutral-800",
+                                    "transition-colors duration-150",
+                                ].join(" ")}
+                            >
+                                <LogOut size={14} strokeWidth={1.5} aria-hidden="true" />
+                                Log out
+                            </button>
+                        </div>
+                    )}
+                </div>
             </div>
         </header>
     );
