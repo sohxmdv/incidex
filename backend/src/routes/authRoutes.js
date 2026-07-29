@@ -16,7 +16,13 @@ router.post("/login", loginUser);
 router.get("/me", protect, (req, res) => {
     res.status(200).json({
         success: true,
-        user: req.user,
+        user: {
+            id: req.user._id,
+            firstName: req.user.firstName,
+            lastName: req.user.lastName,
+            email: req.user.email,
+            role: req.user.role,
+        },
     });
 });
 
