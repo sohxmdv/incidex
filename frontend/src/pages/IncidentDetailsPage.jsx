@@ -3,62 +3,43 @@ import IncidentHeader from "../features/incidents/components/IncidentHeader";
 import IncidentMetaCard from "../features/incidents/components/IncidentMetaCard";
 import IncidentTimeline from "../features/incidents/components/IncidentTimeline";
 import CommentsSection from "../features/incidents/components/CommentsSection";
-
-// Placeholder data only — no API calls, no business logic.
-// Will be replaced by a real data-fetching hook (e.g. useIncidentById(id))
-// once the API layer is implemented per Frontend Architecture §7.
-
-const PLACEHOLDER_INCIDENT = {
-    id: "INC-4471",
-    title: "Payment gateway timeout on checkout",
-    status: "in_progress",
-    priority: "critical",
-    description:
-        "Customers are experiencing intermittent timeouts when completing checkout through the primary payment gateway. Initial reports began around 14:20 UTC, correlating with a spike in gateway response latency. Impact appears concentrated on card payments; wallet-based payments are unaffected so far.",
-    reporter: "Alex Johnson",
-    assignee: "Sarah Chen",
-    team: "Payments",
-    createdAt: "Jul 15, 2026, 2:24 PM",
-    updatedAt: "Jul 15, 2026, 4:10 PM",
-};
-
-const PLACEHOLDER_TIMELINE = [
-    { id: "t1", actor: "Alex Johnson", action: "created this incident", detail: null, time: "2h ago" },
-    { id: "t2", actor: "Sarah Chen", action: "acknowledged the incident", detail: null, time: "1h 45m ago" },
-    { id: "t3", actor: "Sarah Chen", action: "changed status to", detail: "In Progress", time: "1h 40m ago" },
-    { id: "t4", actor: "Sarah Chen", action: "changed priority to", detail: "Critical", time: "1h 20m ago" },
-    { id: "t5", actor: "Marcus Lee", action: "was added as a watcher", detail: null, time: "45m ago" },
-];
-
-const PLACEHOLDER_COMMENTS = [
-    {
-        id: "c1",
-        author: "Sarah Chen",
-        time: "1h 30m ago",
-        content:
-            "Looking into the gateway logs now. Seeing elevated latency on the /charge endpoint starting ~14:20 UTC.",
-    },
-    {
-        id: "c2",
-        author: "Marcus Lee",
-        time: "40m ago",
-        content:
-            "Confirmed with the infra team — there's a partial outage on the upstream provider's side. They've acknowledged and are investigating.",
-    },
-];
+import { useIncidentDetails } from "../features/incidents/hooks/useIncidentDetails";
 
 function IncidentDetailsPage() {
     const { id } = useParams();
     const navigate = useNavigate();
 
-    // In this placeholder-only build, we always render the same mock incident
-    // regardless of the route param, since no data layer exists yet.
-    const incident = { ...PLACEHOLDER_INCIDENT, id: id ?? PLACEHOLDER_INCIDENT.id };
+    const {
+        incident,
+        comments,
+        isLoading,
+        isError,
+        addComment,
+        isAddingComment,
+    } = useIncidentDetails(id);
+
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center h-full">
+                <p className="text-sm text-neutral-500">Loading incident…</p>
+            </div>
+        );
+    }
+
+    if (isError || !incident) {
+        return (
+            <div className="flex items-center justify-center h-full">
+                <p className="text-sm text-neutral-500">
+                    Incident not found or you don't have access.
+                </p>
+            </div>
+        );
+    }
 
     return (
         <div className="flex flex-col h-full">
             <IncidentHeader
-                id={incident.id}
+                id={incident._id}
                 title={incident.title}
                 status={incident.status}
                 priority={incident.priority}
@@ -78,19 +59,37 @@ function IncidentDetailsPage() {
                             </p>
                         </div>
 
-                        <IncidentTimeline items={PLACEHOLDER_TIMELINE} />
+                        {/* Timeline is not wireable yet - no Audit Log model exists
+                            on the backend. Shown as an honest "not available" state,
+                            consistent with the Dashboard's Activity Feed treatment. */}
+                        <IncidentTimeline
+                            items={[]}
+                            emptyLabel="Activity timeline is not available yet"
+                        />
 
-                        <CommentsSection comments={PLACEHOLDER_COMMENTS} />
+                        <CommentsSection
+                            comments={comments}
+                            onSubmit={addComment}
+                            isSubmitting={isAddingComment}
+                        />
                     </div>
 
                     {/* Side column */}
                     <div className="xl:col-span-1">
                         <IncidentMetaCard
-                            reporter={incident.reporter}
-                            assignee={incident.assignee}
-                            team={incident.team}
-                            createdAt={incident.createdAt}
-                            updatedAt={incident.updatedAt}
+                            reporter={
+                                incident.reporter
+                                    ? `${incident.reporter.firstName} ${incident.reporter.lastName}`
+                                    : "Unknown"
+                            }
+                            assignee={
+                                incident.assignee
+                                    ? `${incident.assignee.firstName} ${incident.assignee.lastName}`
+                                    : null
+                            }
+                            team={incident.team?.name ?? "—"}
+                            createdAt={new Date(incident.createdAt).toLocaleString()}
+                            updatedAt={new Date(incident.updatedAt).toLocaleString()}
                         />
                     </div>
                 </div>
