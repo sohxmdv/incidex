@@ -1,55 +1,73 @@
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Plus } from "lucide-react";
 import PageHeader from "../components/shared/PageHeader";
 import IncidentFilterBar from "../features/incidents/components/IncidentFilterBar";
 import IncidentTable from "../features/incidents/components/IncidentTable";
 import Pagination from "../components/ui/Pagination";
-import {
-    PLACEHOLDER_INCIDENTS,
-    STATUS_OPTIONS,
-    PRIORITY_OPTIONS,
-} from "../features/incidents/constants";
-
-// UI-only local state for search/filter/pagination — this is presentational
-// filtering over placeholder data, not real query logic. Once the API layer
-// exists (Frontend Architecture §7/10), this will be replaced by URL-state
-// params feeding a TanStack Query hook (e.g. useIncidents(filters)).
+import { useIncidents } from "../features/incidents/hooks/useIncidents";
+import { STATUS_OPTIONS, PRIORITY_OPTIONS } from "../features/incidents/constants";
 
 const PAGE_SIZE = 10;
 
+// Maps a raw backend incident document to the shape IncidentTable expects
+const formatIncidentForTable = (incident) => ({
+    id: incident._id,
+    title: incident.title,
+    status: incident.status,
+    priority: incident.priority,
+    assignee: incident.assignee
+        ? `${incident.assignee.firstName} ${incident.assignee.lastName}`
+        : null,
+    team: incident.team?.name ?? "—",
+    updatedAt: new Date(incident.updatedAt).toLocaleDateString(),
+});
+
 function IncidentsPage() {
-    const [search, setSearch] = useState("");
-    const [status, setStatus] = useState("");
-    const [priority, setPriority] = useState("");
-    const [currentPage, setCurrentPage] = useState(1);
     const navigate = useNavigate();
 
-    const filteredIncidents = useMemo(() => {
-        return PLACEHOLDER_INCIDENTS.filter((incident) => {
-            const matchesSearch =
-                search.trim() === "" ||
-                incident.id.toLowerCase().includes(search.toLowerCase()) ||
-                incident.title.toLowerCase().includes(search.toLowerCase()) ||
-                (incident.assignee ?? "").toLowerCase().includes(search.toLowerCase());
+    // Filters/pagination live in the URL, per Frontend Architecture §6 -
+    // makes the current view bookmarkable/shareable and survives refresh
+    const [searchParams, setSearchParams] = useSearchParams();
 
-            const matchesStatus = status === "" || incident.status === status;
-            const matchesPriority = priority === "" || incident.priority === priority;
+    const search = searchParams.get("search") || "";
+    const status = searchParams.get("status") || "";
+    const priority = searchParams.get("priority") || "";
+    const page = parseInt(searchParams.get("page"), 10) || 1;
 
-            return matchesSearch && matchesStatus && matchesPriority;
-        });
-    }, [search, status, priority]);
-
-    const totalPages = Math.max(1, Math.ceil(filteredIncidents.length / PAGE_SIZE));
-    const paginatedIncidents = filteredIncidents.slice(
-        (currentPage - 1) * PAGE_SIZE,
-        currentPage * PAGE_SIZE
-    );
-
-    const handleFilterChange = (setter) => (value) => {
-        setter(value);
-        setCurrentPage(1); // reset to first page whenever filters change
+    const updateParam = (key, value) => {
+        const next = new URLSearchParams(searchParams);
+        if (value) {
+            next.set(key, value);
+        } else {
+            next.delete(key);
+        }
+        next.set("page", "1"); // reset to first page whenever a filter changes
+        setSearchParams(next);
     };
+
+    const handlePageChange = (newPage) => {
+        const next = new URLSearchParams(searchParams);
+        next.set("page", String(newPage));
+        setSearchParams(next);
+    };
+
+    const { data, isLoading, isError } = useIncidents({
+        status: status || undefined,
+        priority: priority || undefined,
+        page,
+        limit: PAGE_SIZE,
+    });
+
+    // Search is applied client-side over the current page's results, since
+    // the backend doesn't currently support a text-search query param
+    const incidents = (data?.incidents ?? []).filter((incident) => {
+        if (!search.trim()) return true;
+        const term = search.toLowerCase();
+        return (
+            incident.title.toLowerCase().includes(term) ||
+            incident._id.toLowerCase().includes(term)
+        );
+    });
 
     return (
         <div className="flex flex-col h-full">
@@ -77,27 +95,33 @@ function IncidentsPage() {
                 <div className="border-b border-neutral-100 dark:border-neutral-800">
                     <IncidentFilterBar
                         search={search}
-                        onSearchChange={handleFilterChange(setSearch)}
+                        onSearchChange={(value) => updateParam("search", value)}
                         status={status}
-                        onStatusChange={handleFilterChange(setStatus)}
+                        onStatusChange={(value) => updateParam("status", value)}
                         priority={priority}
-                        onPriorityChange={handleFilterChange(setPriority)}
+                        onPriorityChange={(value) => updateParam("priority", value)}
                         statusOptions={STATUS_OPTIONS}
                         priorityOptions={PRIORITY_OPTIONS}
                     />
                 </div>
 
+                {isError && (
+                    <div className="mx-6 mt-4 rounded-md border border-red-800 bg-red-950/30 px-4 py-3 text-sm text-red-400">
+                        Couldn't load incidents. Please try again.
+                    </div>
+                )}
+
                 <IncidentTable
-                    incidents={paginatedIncidents}
+                    incidents={isLoading ? [] : incidents.map(formatIncidentForTable)}
                     onRowClick={(incident) => navigate(`/incidents/${incident.id}`)}
                 />
 
-                {filteredIncidents.length > 0 && (
+                {!isLoading && data?.total > 0 && (
                     <Pagination
-                        currentPage={currentPage}
-                        totalPages={totalPages}
-                        onPageChange={setCurrentPage}
-                        totalItems={filteredIncidents.length}
+                        currentPage={page}
+                        totalPages={data.totalPages}
+                        onPageChange={handlePageChange}
+                        totalItems={data.total}
                         pageSize={PAGE_SIZE}
                     />
                 )}

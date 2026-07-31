@@ -4,33 +4,22 @@ import KpiCard from "../features/dashboard/components/KpiCard";
 import IncidentListWidget from "../features/dashboard/components/IncidentListWidget";
 import ActivityFeed from "../features/dashboard/components/ActivityFeed";
 
-// Placeholder data only — no API calls, no business logic.
-// This will be replaced by real data-fetching hooks (e.g. useDashboardSummary)
-// once the Incidents feature and API layer are implemented.
+import { useDashboardSummary } from "../features/dashboard/hooks/useDashboardSummary";
 
-const PLACEHOLDER_KPIS = [
-    { label: "Open Incidents", value: 24, icon: AlertCircle },
-    { label: "Critical Open", value: 3, icon: Flame, tone: "critical" },
-    { label: "Avg. Time to Acknowledge", value: "8m", icon: Clock },
-    { label: "SLA Compliance", value: "96%", icon: ShieldCheck },
-];
-
-const PLACEHOLDER_ASSIGNED = [
-    { id: "INC-4471", title: "Payment gateway timeout on checkout", priority: "critical", age: "2h" },
-    { id: "INC-4468", title: "Elevated error rate on auth service", priority: "high", age: "5h" },
-    { id: "INC-4460", title: "Slow response times on search API", priority: "medium", age: "1d" },
-    { id: "INC-4452", title: "Broken link on billing settings page", priority: "low", age: "2d" },
-];
-
-const PLACEHOLDER_ACTIVITY = [
-    { id: "1", actor: "Sarah Chen", action: "resolved", target: "INC-4459", time: "12m ago" },
-    { id: "2", actor: "Marcus Lee", action: "assigned", target: "INC-4471", time: "38m ago" },
-    { id: "3", actor: "Priya Nair", action: "commented on", target: "INC-4468", time: "1h ago" },
-    { id: "4", actor: "David Kim", action: "escalated", target: "INC-4460", time: "3h ago" },
-    { id: "5", actor: "Sarah Chen", action: "reopened", target: "INC-4441", time: "5h ago" },
-];
+// Helper to format a raw incident document (as returned by the backend)
+// into the shape IncidentListWidget expects. Kept local to this page
+// since it's a simple display transform, not shared business logic.
+const formatIncidentForWidget = (incident) => ({
+    id: incident._id,
+    title: incident.title,
+    priority: incident.priority,
+    age: new Date(incident.createdAt).toLocaleDateString(),
+});
 
 function DashboardPage() {
+    const { openCount, criticalOpenCount, assignedIncidents, isLoading, isError } =
+        useDashboardSummary();
+
     return (
         <div className="flex flex-col h-full">
             <PageHeader
@@ -39,17 +28,35 @@ function DashboardPage() {
             />
 
             <div className="flex-1 overflow-y-auto px-6 py-6">
+                {isError && (
+                    <div className="mb-6 rounded-md border border-red-800 bg-red-950/30 px-4 py-3 text-sm text-red-400">
+                        Couldn't load dashboard data. Please try refreshing the page.
+                    </div>
+                )}
+
                 {/* KPI strip */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-                    {PLACEHOLDER_KPIS.map((kpi) => (
-                        <KpiCard
-                            key={kpi.label}
-                            label={kpi.label}
-                            value={kpi.value}
-                            icon={kpi.icon}
-                            tone={kpi.tone}
-                        />
-                    ))}
+                    <KpiCard
+                        label="Open Incidents"
+                        value={isLoading ? "—" : openCount ?? "—"}
+                        icon={AlertCircle}
+                    />
+                    <KpiCard
+                        label="Critical Open"
+                        value={isLoading ? "—" : criticalOpenCount ?? "—"}
+                        icon={Flame}
+                        tone="critical"
+                    />
+                    <KpiCard
+                        label="Avg. Time to Acknowledge"
+                        value="—"
+                        helperText="Coming soon"
+                    />
+                    <KpiCard
+                        label="SLA Compliance"
+                        value="—"
+                        helperText="Coming soon"
+                    />
                 </div>
 
                 {/* Priority widget + activity feed */}
@@ -57,12 +64,22 @@ function DashboardPage() {
                     <div className="xl:col-span-2">
                         <IncidentListWidget
                             title="Assigned to Me"
-                            items={PLACEHOLDER_ASSIGNED}
+                            items={
+                                isLoading
+                                    ? []
+                                    : assignedIncidents.map(formatIncidentForWidget)
+                            }
+                            emptyLabel={
+                                isLoading ? "Loading…" : "Nothing assigned to you right now"
+                            }
                         />
                     </div>
 
                     <div className="xl:col-span-1">
-                        <ActivityFeed items={PLACEHOLDER_ACTIVITY} />
+                        <ActivityFeed
+                            items={[]}
+                            emptyLabel="Activity feed coming soon"
+                        />
                     </div>
                 </div>
             </div>
