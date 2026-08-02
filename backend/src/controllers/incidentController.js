@@ -16,7 +16,7 @@ const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
  */
 const createIncident = async (req, res) => {
     try {
-        const { title, description, priority, category, team, tags } = req.body;
+        const { title, description, priority, category, team, assignee, tags } = req.body;
 
         if (!title || !description) {
             return res.status(400).json({
@@ -31,6 +31,7 @@ const createIncident = async (req, res) => {
             priority,
             category,
             team,
+            assignee,
             tags,
             reporter: req.user._id, // always the logged-in user, never trust client input here
         });
