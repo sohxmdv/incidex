@@ -1,14 +1,18 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {getIncidentById} from "../api/incidentApi";
+import {
+    getIncidentById,
+    updateIncidentStatus,
+    assignIncident,
+} from "../api/incidentApi";
 import { getCommentsForIncident, createComment } from "../api/commentApi";
 
 /**
  * useIncidentDetails
  *
- * Fetches a single incident plus its comments together, since the
- * Incident Details page needs both simultaneously. Also exposes a
- * mutation for posting a new comment, which invalidates the comments
- * query on success so the new comment appears immediately.
+ * Fetches a single incident plus its comments together, and exposes
+ * mutations for posting a comment, changing status, and assigning the
+ * incident. All mutations invalidate the relevant queries on success
+ * so the UI reflects the change immediately without a manual refetch.
  */
 export function useIncidentDetails(incidentId) {
     const queryClient = useQueryClient();
@@ -28,9 +32,25 @@ export function useIncidentDetails(incidentId) {
     const addCommentMutation = useMutation({
         mutationFn: (content) => createComment(incidentId, content),
         onSuccess: () => {
-            // Refetch comments so the newly posted one appears without
-            // a manual page reload
             queryClient.invalidateQueries({ queryKey: ["incident", incidentId, "comments"] });
+        },
+    });
+
+    const updateStatusMutation = useMutation({
+        mutationFn: (status) => updateIncidentStatus(incidentId, status),
+        onSuccess: () => {
+            // Refetch the incident itself (status changed) AND the incidents
+            // list (so the Incidents table reflects the new status too)
+            queryClient.invalidateQueries({ queryKey: ["incident", incidentId] });
+            queryClient.invalidateQueries({ queryKey: ["incidents"] });
+        },
+    });
+
+    const assignMutation = useMutation({
+        mutationFn: (assigneeId) => assignIncident(incidentId, assigneeId),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["incident", incidentId] });
+            queryClient.invalidateQueries({ queryKey: ["incidents"] });
         },
     });
 
@@ -39,8 +59,16 @@ export function useIncidentDetails(incidentId) {
         comments: commentsQuery.data?.comments ?? [],
         isLoading: incidentQuery.isLoading || commentsQuery.isLoading,
         isError: incidentQuery.isError || commentsQuery.isError,
+
         addComment: addCommentMutation.mutate,
         isAddingComment: addCommentMutation.isPending,
-        addCommentError: addCommentMutation.isError,
+
+        updateStatus: updateStatusMutation.mutate,
+        isUpdatingStatus: updateStatusMutation.isPending,
+        updateStatusError: updateStatusMutation.error,
+
+        assignTo: assignMutation.mutate,
+        isAssigning: assignMutation.isPending,
+        assignError: assignMutation.error,
     };
 }

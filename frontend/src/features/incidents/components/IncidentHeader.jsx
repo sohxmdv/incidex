@@ -1,8 +1,36 @@
 import { ArrowLeft } from "lucide-react";
 import IncidentStatusBadge from "./IncidentStatusBadge";
 import IncidentPriorityBadge from "./IncidentPriorityBadge";
+import Select from "../../../components/ui/Select";
+import { STATUS_OPTIONS } from "../constants";
 
-function IncidentHeader({ id, title, status, priority, onBack, actions = null }) {
+/**
+ * IncidentHeader
+ *
+ * Header block for the Incident Details page. Status is now inline-
+ * editable (per Design System §8's inline editing rule) via a Select,
+ * but only rendered as editable for roles permitted to change status
+ * (admin/manager/engineer, per backend RBAC) - other roles (viewer)
+ * see the same status as a plain badge instead, consistent with
+ * "remove inaccessible options rather than disabling them."
+ *
+ * Props:
+ * - id, title, status, priority (as before)
+ * - onBack: function (optional)
+ * - canChangeStatus: boolean - whether to render the editable dropdown
+ * - onStatusChange: function(newStatus) - called when status is changed
+ * - isUpdatingStatus: boolean - disables the dropdown while a change is in flight
+ */
+function IncidentHeader({
+    id,
+    title,
+    status,
+    priority,
+    onBack,
+    canChangeStatus = false,
+    onStatusChange,
+    isUpdatingStatus = false,
+}) {
     return (
         <div className="px-6 py-5 border-b border-neutral-100 dark:border-neutral-800">
             <button
@@ -32,12 +60,19 @@ function IncidentHeader({ id, title, status, priority, onBack, actions = null })
                     </h1>
 
                     <div className="flex items-center gap-3">
-                        <IncidentStatusBadge status={status} />
+                        {canChangeStatus ? (
+                            <Select
+                                value={status}
+                                onChange={onStatusChange}
+                                options={STATUS_OPTIONS}
+                                className={isUpdatingStatus ? "opacity-60 pointer-events-none" : ""}
+                            />
+                        ) : (
+                            <IncidentStatusBadge status={status} />
+                        )}
                         <IncidentPriorityBadge priority={priority} />
                     </div>
                 </div>
-
-                {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
             </div>
         </div>
     );

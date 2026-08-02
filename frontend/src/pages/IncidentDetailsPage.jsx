@@ -4,10 +4,17 @@ import IncidentMetaCard from "../features/incidents/components/IncidentMetaCard"
 import IncidentTimeline from "../features/incidents/components/IncidentTimeline";
 import CommentsSection from "../features/incidents/components/CommentsSection";
 import { useIncidentDetails } from "../features/incidents/hooks/useIncidentDetails";
+import { useUsers } from "../features/users/hooks/useUsers";
+import { useAuth } from "../contexts/AuthContext";
+
+// Roles permitted per backend RBAC (incidentRoutes.js)
+const STATUS_CHANGE_ROLES = ["admin", "manager", "engineer"];
+const ASSIGN_ROLES = ["admin", "manager"];
 
 function IncidentDetailsPage() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { user } = useAuth();
 
     const {
         incident,
@@ -16,7 +23,16 @@ function IncidentDetailsPage() {
         isError,
         addComment,
         isAddingComment,
+        updateStatus,
+        isUpdatingStatus,
+        assignTo,
+        isAssigning,
     } = useIncidentDetails(id);
+
+    // Only fetch the user list if this user can actually assign - no point
+    // fetching data for a control that won't be rendered
+    const canAssign = ASSIGN_ROLES.includes(user?.role);
+    const { data: usersData } = useUsers({ isActive: true });
 
     if (isLoading) {
         return (
@@ -36,6 +52,13 @@ function IncidentDetailsPage() {
         );
     }
 
+    const canChangeStatus = STATUS_CHANGE_ROLES.includes(user?.role);
+
+    const assigneeOptions = (usersData?.users ?? []).map((u) => ({
+        value: u._id,
+        label: `${u.firstName} ${u.lastName}`,
+    }));
+
     return (
         <div className="flex flex-col h-full">
             <IncidentHeader
@@ -44,6 +67,9 @@ function IncidentDetailsPage() {
                 status={incident.status}
                 priority={incident.priority}
                 onBack={() => navigate("/incidents")}
+                canChangeStatus={canChangeStatus}
+                onStatusChange={updateStatus}
+                isUpdatingStatus={isUpdatingStatus}
             />
 
             <div className="flex-1 overflow-y-auto px-6 py-6">
@@ -59,9 +85,6 @@ function IncidentDetailsPage() {
                             </p>
                         </div>
 
-                        {/* Timeline is not wireable yet - no Audit Log model exists
-                            on the backend. Shown as an honest "not available" state,
-                            consistent with the Dashboard's Activity Feed treatment. */}
                         <IncidentTimeline
                             items={[]}
                             emptyLabel="Activity timeline is not available yet"
@@ -90,6 +113,11 @@ function IncidentDetailsPage() {
                             team={incident.team?.name ?? "—"}
                             createdAt={new Date(incident.createdAt).toLocaleString()}
                             updatedAt={new Date(incident.updatedAt).toLocaleString()}
+                            canAssign={canAssign}
+                            assigneeOptions={assigneeOptions}
+                            selectedAssigneeId={incident.assignee?._id ?? ""}
+                            onAssigneeChange={assignTo}
+                            isAssigning={isAssigning}
                         />
                     </div>
                 </div>
