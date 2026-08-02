@@ -1,17 +1,25 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import CreateIncidentForm from "../features/incidents/components/CreateIncidentForm";
+import { useCreateIncident } from "../features/incidents/hooks/useCreateIncident";
 
-/**
- * CreateIncidentPage
- *
- * The "Create Incident" page — back navigation, title/subtitle, and the
- * CreateIncidentForm inside a card. Purely presentational — onSubmit is a
- * placeholder that just navigates back to the list (no API call, no
- * created record).
- */
 function CreateIncidentPage() {
   const navigate = useNavigate();
+  const { mutate: createIncident, isPending, isError, error } = useCreateIncident();
+  const [submitError, setSubmitError] = useState("");
+
+  const handleSubmit = (payload) => {
+    setSubmitError("");
+    createIncident(payload, {
+      onSuccess: () => navigate("/incidents"),
+      onError: (err) => {
+        setSubmitError(
+          err.response?.data?.message || "Something went wrong. Please try again."
+        );
+      },
+    });
+  };
 
   return (
     <div className="flex flex-col h-full">
@@ -37,9 +45,16 @@ function CreateIncidentPage() {
 
       <div className="flex-1 overflow-y-auto px-6 py-6">
         <div className="max-w-2xl">
+          {submitError && (
+            <div className="mb-4 rounded-md border border-red-800 bg-red-950/30 px-4 py-3 text-sm text-red-400">
+              {submitError}
+            </div>
+          )}
+
           <CreateIncidentForm
             onCancel={() => navigate("/incidents")}
-            onSubmit={() => navigate("/incidents")}
+            onSubmit={handleSubmit}
+            isSubmitting={isPending}
           />
         </div>
       </div>

@@ -2,9 +2,10 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import Select from "../../../components/ui/Select";
 import AttachmentUpload from "./AttachmentUpload";
-import { STATUS_OPTIONS, PRIORITY_OPTIONS } from "../constants";
+import { PRIORITY_OPTIONS } from "../constants";
+import { useTeams } from "../../teams/hooks/useTeams";
+import { useUsers } from "../../users/hooks/useUsers";
 
-// Static option lists local to this form — UI only, no business logic.
 const CATEGORY_OPTIONS = [
     { value: "infrastructure", label: "Infrastructure" },
     { value: "application", label: "Application" },
@@ -13,23 +14,21 @@ const CATEGORY_OPTIONS = [
     { value: "third_party", label: "Third-Party Service" },
 ];
 
-const TEAM_OPTIONS = [
-    { value: "platform", label: "Platform" },
-    { value: "payments", label: "Payments" },
-    { value: "search", label: "Search" },
-    { value: "growth", label: "Growth" },
-    { value: "analytics", label: "Analytics" },
-    { value: "integrations", label: "Integrations" },
-];
-
-const ASSIGNEE_OPTIONS = [
-    { value: "sarah_chen", label: "Sarah Chen" },
-    { value: "marcus_lee", label: "Marcus Lee" },
-    { value: "priya_nair", label: "Priya Nair" },
-    { value: "david_kim", label: "David Kim" },
-];
-
-function CreateIncidentForm({ onCancel, onSubmit }) {
+/**
+ * CreateIncidentForm
+ *
+ * Form body for creating an incident. Team/Assignee dropdowns are now
+ * backed by real data (useTeams/useUsers) instead of hardcoded options.
+ * Submission is delegated to the onSubmit prop - this component still
+ * owns no API/mutation logic itself, consistent with the rest of the
+ * app's form pattern.
+ *
+ * Props:
+ * - onCancel: function
+ * - onSubmit: function(payload) - called with the assembled incident payload
+ * - isSubmitting: boolean
+ */
+function CreateIncidentForm({ onCancel, onSubmit, isSubmitting = false }) {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [priority, setPriority] = useState("medium");
@@ -38,6 +37,19 @@ function CreateIncidentForm({ onCancel, onSubmit }) {
     const [assignee, setAssignee] = useState("");
     const [tagInput, setTagInput] = useState("");
     const [tags, setTags] = useState([]);
+
+    const { data: teamsData, isLoading: teamsLoading } = useTeams();
+    const { data: usersData, isLoading: usersLoading } = useUsers({ isActive: true });
+
+    const teamOptions = (teamsData?.teams ?? []).map((t) => ({
+        value: t._id,
+        label: t.name,
+    }));
+
+    const assigneeOptions = (usersData?.users ?? []).map((u) => ({
+        value: u._id,
+        label: `${u.firstName} ${u.lastName}`,
+    }));
 
     const handleAddTag = (e) => {
         if (e.key === "Enter" && tagInput.trim() !== "") {
@@ -53,12 +65,23 @@ function CreateIncidentForm({ onCancel, onSubmit }) {
         setTags((prev) => prev.filter((t) => t !== tag));
     };
 
+    const handleSubmit = (e) => {
+        e.preventDefault();
+
+        onSubmit?.({
+            title,
+            description,
+            priority,
+            category: category || undefined,
+            team: team || undefined,
+            assignee: assignee || undefined,
+            tags,
+        });
+    };
+
     return (
         <form
-            onSubmit={(e) => {
-                e.preventDefault();
-                onSubmit?.();
-            }}
+            onSubmit={handleSubmit}
             className="rounded-md border border-neutral-800 bg-neutral-900 px-6 py-6 flex flex-col gap-5"
         >
             {/* Title */}
@@ -72,6 +95,7 @@ function CreateIncidentForm({ onCancel, onSubmit }) {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Payment gateway timeout on checkout"
+                    required
                     className={[
                         "h-8 rounded-[4px] px-2.5 text-sm",
                         "border border-neutral-700 bg-neutral-900",
@@ -93,6 +117,7 @@ function CreateIncidentForm({ onCancel, onSubmit }) {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Describe what's happening, when it started, and who's affected…"
+                    required
                     className={[
                         "rounded-[4px] px-2.5 py-2 text-sm resize-none",
                         "border border-neutral-700 bg-neutral-900",
@@ -134,8 +159,8 @@ function CreateIncidentForm({ onCancel, onSubmit }) {
                     <Select
                         value={team}
                         onChange={setTeam}
-                        options={TEAM_OPTIONS}
-                        placeholder="Select team"
+                        options={teamOptions}
+                        placeholder={teamsLoading ? "Loading teams…" : "Select team"}
                         className="w-full"
                     />
                 </div>
@@ -147,14 +172,14 @@ function CreateIncidentForm({ onCancel, onSubmit }) {
                     <Select
                         value={assignee}
                         onChange={setAssignee}
-                        options={ASSIGNEE_OPTIONS}
-                        placeholder="Unassigned"
+                        options={assigneeOptions}
+                        placeholder={usersLoading ? "Loading users…" : "Unassigned"}
                         className="w-full"
                     />
                 </div>
             </div>
 
-            {/* Attachments */}
+            {/* Attachments - UI only, no backend support yet */}
             <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-neutral-200">
                     Attachments <span className="text-neutral-500 font-normal">(optional)</span>
@@ -211,9 +236,11 @@ function CreateIncidentForm({ onCancel, onSubmit }) {
                 <button
                     type="button"
                     onClick={onCancel}
+                    disabled={isSubmitting}
                     className={[
                         "h-8 rounded-[4px] px-3.5 text-sm font-medium",
                         "text-neutral-300 bg-neutral-800 hover:bg-neutral-700",
+                        "disabled:opacity-60 disabled:cursor-not-allowed",
                         "transition-colors duration-150",
                         "outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900",
                     ].join(" ")}
@@ -223,14 +250,16 @@ function CreateIncidentForm({ onCancel, onSubmit }) {
 
                 <button
                     type="submit"
+                    disabled={isSubmitting}
                     className={[
                         "h-8 rounded-[4px] px-4 text-sm font-medium",
                         "text-white bg-indigo-600 hover:bg-indigo-700",
+                        "disabled:opacity-60 disabled:cursor-not-allowed",
                         "transition-colors duration-150",
                         "outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900",
                     ].join(" ")}
                 >
-                    Create Incident
+                    {isSubmitting ? "Creating…" : "Create Incident"}
                 </button>
             </div>
         </form>
